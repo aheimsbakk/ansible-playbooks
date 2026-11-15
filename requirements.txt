@@ -1,3 +1,5 @@
-ansible-core
+ansible-core~=2.21.0
+ansible-lint
+molecule~=26.0
 powerline-status
 powerline-gitstatus

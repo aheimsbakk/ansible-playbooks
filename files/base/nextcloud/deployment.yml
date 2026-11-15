@@ -63,6 +63,9 @@ spec:
             - --expire-logs-days=7
             - --slave-connections-needed-for-purge=0
             - --innodb-buffer-pool-size=536870912
+            - --innodb-log-file-size=268435456
+            - --slow-query-log=ON
+            - --long-query-time=2
           volumeMounts:
             - name: mysql-data
               mountPath: /var/lib/mysql
