@@ -11,4 +11,5 @@
 | Host key checking is already off in every ansible and molecule path | fact | medium | ssh, known-hosts, ansible-cfg, molecule |  | archive/2026-12-22-host-key-checking-already-disabled.md |
 | Tolerant teardown in molecule/k3s/destroy.yml is an accepted workaround | decision | high | molecule, molecule-k3s, teardown, upstream-workaround |  | archive/2026-12-22-tolerant-teardown-upstream-workaround.md |
 | kubemint v0.2 design: short-lived tokens only, delete removes identity | decision | high | kubemint, kubeconfig, rbac, security |  | archive/2026-12-22-kubemint-v0.2-design.md |
+| This controller is a container; libvirt is a remote host over ssh | fact | high | libvirt, topology, virsh, environment |  | archive/2026-12-22-controller-container-remote-libvirt.md |
 | k3s API port 6443 is firewalled to cluster addresses only | fact | medium | k3s, firewall, ufw, kubeconfig |  | archive/2026-12-22-k3s-api-port-firewalled-to-cluster.md |
