@@ -26,4 +26,4 @@ collections/*
 kustomize
 
 # Task tracking
-/todo.txt
+todo.txt
