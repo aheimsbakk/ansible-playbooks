@@ -6,9 +6,9 @@ name = "pypi"
 [packages]
 ansible-lint = "~=26.0"
 molecule = "~=26.0"
-ansible-core = "~=2.20.0"
+ansible-core = "~=2.21.0"
 
 [dev-packages]
 
 [requires]
-python_version = "3.14"
+python_version = "3"
