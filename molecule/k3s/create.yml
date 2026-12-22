@@ -1,0 +1,81 @@
+---
+# Creates the k3s VMs on the libvirt host. Single source of truth for
+# machine specs is hosts-k3s.yml (localhost host vars). The role runs
+# virt-install and virsh from this machine against the remote libvirtd,
+# so the connection URI must come from LIBVIRT_DEFAULT_URI.
+- name: Create k3s development VMs
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    k3s_project_dir: >-
+      {{ (lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | default(playbook_dir, true)) | regex_replace('/molecule.*$') }}
+    # No fallback URI on purpose. An unset variable must stop the run here:
+    # silently reaching a local hypervisor would build nothing, or the wrong
+    # thing, while the post-create assertions below would pass against it.
+    k3s_libvirt_uri: "{{ lookup('env', 'LIBVIRT_DEFAULT_URI') }}"
+    k3s_hosts_file: >-
+      {{ [k3s_project_dir, 'hosts-k3s.yml'] | path_join }}
+
+  tasks:
+    - name: Fail when the libvirt connection URI is not set
+      ansible.builtin.assert:
+        that: k3s_libvirt_uri | length > 0
+        fail_msg: >-
+          LIBVIRT_DEFAULT_URI is not set. Export it first: a local hypervisor
+          uses 'qemu:///system', a remote one uses
+          'qemu+ssh://<user>@<host>/session'.
+        success_msg: "Connecting to {{ k3s_libvirt_uri }}"
+
+    - name: Load VM definitions from hosts-k3s.yml
+      ansible.builtin.set_fact:
+        k3s_vm_host_vars: "{{ (lookup('file', k3s_hosts_file) | from_yaml).all.hosts.localhost }}"
+
+    # virbr0 comes from the host's system libvirtd, which autostarts the
+    # default network at boot (see README). The session libvirtd we connect
+    # to cannot create bridges, so no network management happens here;
+    # virt-install fails with "bridge virbr0 does not exist" if the host
+    # is misconfigured.
+
+    # The molecule/k3s/roles symlink points at the repo ./roles so name
+    # resolution finds the pinned copy regardless of working directory; stale
+    # copies in ~/.ansible/roles must not exist (see docs/memory).
+    - name: Create the VMs with the libvirt provision role
+      ansible.builtin.include_role:
+        name: aheimsbakk.libvirt_provision
+        apply:
+          vars:
+            state: present
+            libvirt_provision_connection: "{{ k3s_libvirt_uri }}"
+            libvirt_provision_temp_path: "{{ lookup('env', 'HOME') }}/tmp"
+            libvirt_provision_root_ssh_key: >-
+              {{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_ed25519.pub') }}
+            libvirt_provision_root_password: "{{ k3s_vm_host_vars.libvirt_provision_root_password }}"
+            libvirt_provision_virtual_machine_config: >-
+              {{ k3s_vm_host_vars.libvirt_provision_virtual_machine_config }}
+            libvirt_provision_virtual_machines: >-
+              {{ k3s_vm_host_vars.libvirt_provision_virtual_machines }}
+
+    # The provision role ignores virt-install errors (failed_when: false), so
+    # verify the domains really exist. Without this, molecule records the
+    # instances as created and skips create on the next run even when nothing
+    # was built.
+    - name: List domains defined on the libvirt host
+      ansible.builtin.command:
+        argv:
+          - virsh
+          - --connect
+          - "{{ k3s_libvirt_uri }}"
+          - list
+          - --all
+          - --name
+      register: k3s_defined_vms
+      changed_when: false
+
+    - name: Fail when a VM is missing after provisioning
+      ansible.builtin.assert:
+        that: item.name in k3s_defined_vms.stdout_lines
+        fail_msg: "VM {{ item.name }} was not created; check virt-install output above"
+      loop: "{{ k3s_vm_host_vars.libvirt_provision_virtual_machines }}"
+      loop_control:
+        label: "{{ item.name }}"

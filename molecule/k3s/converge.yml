@@ -1,0 +1,19 @@
+---
+# Converge for the k3s scenario: boot check, then the real cluster
+# install. provision-k3s.yml is the same playbook used standalone with
+# -i hosts-k3s.yml; importing it here means molecule tests the actual
+# provisioning code, not a copy.
+- name: Wait for k3s VMs to finish booting
+  hosts: k3s
+  gather_facts: false
+
+  tasks:
+    - name: Wait for SSH on freshly booted VMs
+      ansible.builtin.wait_for_connection:
+        timeout: 420
+
+    - name: Ping the VMs
+      ansible.builtin.ping:
+
+- name: Provision k3s cluster
+  import_playbook: ../../provision-k3s.yml

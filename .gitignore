@@ -19,9 +19,11 @@ console.out
 vault-*
 
 # Roles and collections
-!roles/requirements.yml
 roles/*
 collections/*
 
 # Binaries
 kustomize
+
+# Task tracking
+todo.txt

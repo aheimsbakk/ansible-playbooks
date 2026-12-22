@@ -24,14 +24,15 @@ Vagrant is deprecated from this environment due to licensing change. We need mor
 
 ### Development environment
 
-Install libvirt and enable the default bridge, `virbr0`, to start at boot. We assume that the bridge is configured with the subnet `192.168.122.0/24` from now. You also need to be able to create virtual machine on `qemu:///system`. Add yourself to the `libvirt` group. Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
+Install libvirt and enable the default bridge, `virbr0`, to start at boot. We assume that the bridge is configured with the subnet `192.168.122.0/24` from now. You also need to be able to create virtual machine on `qemu:///system`, or on a hypervisor elsewhere: export `LIBVIRT_DEFAULT_URI` with that connection URI, since the VM playbooks and the molecule scenario stop when it is unset. See `CONTRIBUTING.md`. Add yourself to the `libvirt` group. Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
 
 ```bash
 sudo usermod -aG libvirt $USER  # May need to log out and in before continuing
 sudo apt install -y python3-libvirt python3-lxml  # To cumbersome to install into the environment
-mkdir -p .venv
-pipenv install
-pipenv run ansible-galaxy install -fr roles/requirements.yml
+uv venv --system-site-packages .venv  # Venv must see system python3-libvirt; community.libvirt modules import it
+uv pip install --python .venv/bin/python -r requirements.txt
+source .venv/bin/activate
+ansible-galaxy install -fr requirements.yml
 
 grep -q 192\.168\.122 $HOME/.ssh/config || cat <<EOF > $HOME/.ssh/config
 
@@ -50,11 +51,17 @@ This describes all the steps to get Kubernetes running and deploying all contain
 
 - Enter the python environment.
   ```bash
-  pipenv shell
+  source .venv/bin/activate
   ```
 - Start the virtual machines. Update `hosts-k3s.yml` with your own DNS configuration. `state=present` is not needed since it is the default. Set `state=absent` to destroy VMs. Playbook for provisioning virtual machines expects you have `$HOME/.ssh/id_ed25519.pub`. Do you have a different public SSHkey, change it in [provision-k3s-vms.yml](provision-k3s-vms.yml).
   ```bash
   ansible-playbook -i hosts-k3s.yml provision-vms.yml -l localhost -e state=present
+  ```
+  Or let molecule manage the VM lifecycle with the `k3s` scenario. `molecule create` boots the VMs. `molecule converge` starts the VMs if needed, then runs `provision-k3s.yml` against them, installing the cluster. `molecule destroy` undefines them and deletes their disks and cloud-init seeds.
+  ```bash
+  molecule create --scenario-name k3s
+  molecule converge --scenario-name k3s
+  molecule destroy --scenario-name k3s
   ```
 - Install the Kubernetes environment. `hosts-k3s.yml` is the hosts file for our VMs.
   ```bash
@@ -67,6 +74,28 @@ This describes all the steps to get Kubernetes running and deploying all contain
   ```
 
 See `group_vars/k3s.yml` for overriding default versions hardcoded in the files.
+
+## Cluster credentials
+
+`kubemint.sh` creates a ServiceAccount on the cluster and prints a kubeconfig that
+uses a short-lived token. It runs `kubectl` over ssh, so the controller needs
+no direct access to the API port.
+
+```bash
+./kubemint.sh create root@192.168.122.11 ci-bot                        # add the identity
+./kubemint.sh -t 8h -o ci.kubeconfig token root@192.168.122.11 ci-bot  # one workday of access
+./kubemint.sh delete root@192.168.122.11 ci-bot                        # remove it again
+```
+
+* `create` applies the ServiceAccount and binds it to `cluster-admin`.
+* `token` mints a token, one hour by default, and writes the kubeconfig to
+  stdout or to `-o FILE` with mode 0600.
+* `delete` removes the ClusterRoleBinding and the ServiceAccount. Tokens
+  already minted keep authenticating until they expire, but with no permissions.
+* Add `-n` to any command to see what would happen without changing anything.
+* `ufw` on the control plane opens port 6443 to cluster addresses only, so run
+  `kubectl` with a minted kubeconfig from a cluster node, not from the
+  controller.
 
 ## Services
 
