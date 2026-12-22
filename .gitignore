@@ -24,3 +24,6 @@ collections/*
 
 # Binaries
 kustomize
+
+# Task tracking
+/todo.txt
