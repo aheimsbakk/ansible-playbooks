@@ -3,6 +3,34 @@
 All notable changes to this repository are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-22
+
+- **why:** Give the operator a kubeconfig without opening the API port, and close the security gaps found while testing the new tool against the molecule cluster
+- **model:** qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** kubemint, credentials, security, rbac, docs
+
+### Added
+
+- `kubemint.sh`: `create` applies a ServiceAccount and its ClusterRoleBinding, `token` mints a token (one hour by default) and writes the kubeconfig, `delete` removes both objects, and `-n` does a dry run of any command
+- `README.md`: a "Cluster credentials" section with the three commands and the caveat that port 6443 is reachable only from cluster addresses
+- `BLUEPRINT.md`: the credential-tooling component, contract 8.6, and the rule that minted kubeconfigs are written mode 0600
+- Memory entries for the accepted `destroy.yml` teardown workaround, host-key checking defaults, cluster-only API access, and the `kubemint.sh` design
+
+### Fixed
+
+- `kubemint.sh` rejects service account names, namespaces, durations, ports, and ssh targets outside a known character set, so the remote shell cannot interpret them as commands
+- kubeconfig files are created mode 0600, including when overwriting an existing file
+- an unreachable host is reported as an ssh failure instead of a missing ServiceAccount
+- `delete` checks what exists without printing kubectl errors and exits 0 when there is nothing to remove
+
+### Security
+
+- Local validation before any remote call closes the path where a crafted service-account name ran commands as root on the API node
+
+### Removed
+
+- Permanent `kubernetes.io/service-account-token` support: deleting the secret never revoked the token, and those credentials never expired
+
 ## [0.1.1] - 2026-12-22
 
 - **why:** Give the repository a written architecture and a machine-checked file map, so changes land against a stated design instead of guesswork

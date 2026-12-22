@@ -75,6 +75,28 @@ This describes all the steps to get Kubernetes running and deploying all contain
 
 See `group_vars/k3s.yml` for overriding default versions hardcoded in the files.
 
+## Cluster credentials
+
+`kubemint.sh` creates a ServiceAccount on the cluster and prints a kubeconfig that
+uses a short-lived token. It runs `kubectl` over ssh, so the controller needs
+no direct access to the API port.
+
+```bash
+./kubemint.sh create root@192.168.122.11 ci-bot                        # add the identity
+./kubemint.sh -t 8h -o ci.kubeconfig token root@192.168.122.11 ci-bot  # one workday of access
+./kubemint.sh delete root@192.168.122.11 ci-bot                        # remove it again
+```
+
+* `create` applies the ServiceAccount and binds it to `cluster-admin`.
+* `token` mints a token, one hour by default, and writes the kubeconfig to
+  stdout or to `-o FILE` with mode 0600.
+* `delete` removes the ClusterRoleBinding and the ServiceAccount. Tokens
+  already minted keep authenticating until they expire, but with no permissions.
+* Add `-n` to any command to see what would happen without changing anything.
+* `ufw` on the control plane opens port 6443 to cluster addresses only, so run
+  `kubectl` with a minted kubeconfig from a cluster node, not from the
+  controller.
+
 ## Services
 
 Public available services.
