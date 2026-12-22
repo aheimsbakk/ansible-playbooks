@@ -55,6 +55,7 @@ in `hosts-k3s.yml`. Change them there, not in `molecule/k3s/molecule.yml`.
 | `lint.sh` | Run yamllint and ansible-lint | `./lint.sh` |
 | `scripts/bump-version.sh` | Bump the version in `VERSION` | `scripts/bump-version.sh [patch\|minor\|major]` |
 | `scripts/validate-changelog.sh` | Check `CHANGELOG.md` structure and that its newest entry matches `VERSION` | `scripts/validate-changelog.sh` |
+| `scripts/verify-codebase-sync.sh` | Check that every path in the `CODEBASE.md` tree exists, and that tracked root-level files appear in it | `scripts/verify-codebase-sync.sh` |
 
 `bump-version.sh` treats a missing `VERSION` file as `0.0.0`, so the first
 minor bump produces `0.1.0`.
@@ -72,3 +73,8 @@ minor bump produces `0.1.0`.
 `AGENTS.md` and `.opencode/RULES.md` hold the project rules. `docs/adr/`
 records accepted architecture decisions; the first one requires plain code
 and fast, visible failures in Ansible tasks.
+
+`BLUEPRINT.md` describes the architecture in language-neutral terms,
+`CODEBASE.md` maps it to files. After adding, moving, or deleting a file,
+update the tree in `CODEBASE.md`, then run
+`scripts/verify-codebase-sync.sh`.

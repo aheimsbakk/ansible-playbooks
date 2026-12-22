@@ -3,6 +3,23 @@
 All notable changes to this repository are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.1] - 2026-12-22
+
+- **why:** Give the repository a written architecture and a machine-checked file map, so changes land against a stated design instead of guesswork
+- **model:** qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** docs, architecture, codebase, tooling, sync
+
+### Added
+
+- `BLUEPRINT.md`: system goals, component hierarchy, data flows, state ownership, entry-point contracts, and external dependencies; Kubernetes manifests declared parked
+- `CODEBASE.md`: annotated directory tree as the single list of owned paths, plus stack, naming conventions, and language rationale
+- `scripts/verify-codebase-sync.sh`: parses that tree, checks every listed path, warns inside `git-ignored` subtrees, and fails when a tracked root-level file is missing or a line lacks a tree marker
+- Memory entries for the documentation contract and for legacy playbook lint debt
+
+### Changed
+
+- `CONTRIBUTING.md`: documents the sync check and requires updating the tree after any file add, move, or delete
+
 ## [0.1.0] - 2026-12-22
 
 - **why:** Make the k3s homelab reproducible: one Python environment to set up, and a molecule scenario that builds, provisions, and tears down the virtual machines on demand
