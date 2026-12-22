@@ -25,4 +25,3 @@ ignore: |
   *txt
   *md
   *sh
-  Pipfile*

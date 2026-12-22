@@ -29,9 +29,10 @@ Install libvirt and enable the default bridge, `virbr0`, to start at boot. We as
 ```bash
 sudo usermod -aG libvirt $USER  # May need to log out and in before continuing
 sudo apt install -y python3-libvirt python3-lxml  # To cumbersome to install into the environment
-mkdir -p .venv
-pipenv install
-pipenv run ansible-galaxy install -fr roles/requirements.yml
+uv venv --system-site-packages .venv  # Venv must see system python3-libvirt; community.libvirt modules import it
+uv pip install --python .venv/bin/python -r requirements.txt
+source .venv/bin/activate
+ansible-galaxy install -fr requirements.yml
 
 grep -q 192\.168\.122 $HOME/.ssh/config || cat <<EOF > $HOME/.ssh/config
 
@@ -50,7 +51,7 @@ This describes all the steps to get Kubernetes running and deploying all contain
 
 - Enter the python environment.
   ```bash
-  pipenv shell
+  source .venv/bin/activate
   ```
 - Start the virtual machines. Update `hosts-k3s.yml` with your own DNS configuration. `state=present` is not needed since it is the default. Set `state=absent` to destroy VMs. Playbook for provisioning virtual machines expects you have `$HOME/.ssh/id_ed25519.pub`. Do you have a different public SSHkey, change it in [provision-k3s-vms.yml](provision-k3s-vms.yml).
   ```bash
