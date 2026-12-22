@@ -19,7 +19,6 @@ console.out
 vault-*
 
 # Roles and collections
-!roles/requirements.yml
 roles/*
 collections/*
 
