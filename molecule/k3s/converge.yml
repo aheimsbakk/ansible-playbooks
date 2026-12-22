@@ -1,8 +1,9 @@
 ---
-# Smoke test that the VMs from hosts-k3s.yml booted and answer SSH.
-# The k3s install itself stays in provision-k3s.yml; this scenario only
-# owns the virtual machine lifecycle.
-- name: Verify k3s VMs are reachable
+# Converge for the k3s scenario: boot check, then the real cluster
+# install. provision-k3s.yml is the same playbook used standalone with
+# -i hosts-k3s.yml; importing it here means molecule tests the actual
+# provisioning code, not a copy.
+- name: Wait for k3s VMs to finish booting
   hosts: k3s
   gather_facts: false
 
@@ -14,6 +15,5 @@
     - name: Ping the VMs
       ansible.builtin.ping:
 
-    - name: Report reachable VMs
-      ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} is reachable"
+- name: Provision k3s cluster
+  import_playbook: ../../provision-k3s.yml

@@ -1,7 +1,7 @@
 ---
 # Molecule scenario for the k3s development VMs.
 # VM specs live in hosts-k3s.yml (localhost host vars); the inventory
-# below only mirrors names and addresses for SSH checks.
+# below mirrors names and addresses so converge can reach the cluster.
 dependency:
   name: galaxy
 
