@@ -45,6 +45,7 @@ Tree rules, enforced by `scripts/verify-codebase-sync.sh`:
 ├── README.md                            user documentation
 ├── VERSION                              single repository version
 ├── ansible.cfg                          default inventory, roles_path, collections_path, ssh args
+├── kubemint.sh                          operator tool: ServiceAccount, ClusterRoleBinding and short-lived kubeconfig over ssh
 ├── lint.sh                              runs yamllint over *.yml and ansible-lint over playbooks
 ├── opencode.json                        agent tool configuration
 ├── requirements.txt                     Python packages for the controller venv
@@ -182,6 +183,7 @@ Runnable files, exact paths. Usage and arguments live in
 | `hosts-k3s.yml` | inventory passed with `-i`; `hosts/` is the default inventory |
 | `molecule/k3s/molecule.yml` | molecule scenario, selected with `--scenario-name k3s` |
 | `lint.sh` | lint wrapper |
+| `kubemint.sh` | operator tool for cluster credentials over ssh: `create`, `token`, `delete` |
 | `scripts/bump-version.sh`, `scripts/validate-changelog.sh`, `scripts/verify-codebase-sync.sh` | release and documentation tooling |
 
 No long-running process, server, or daemon lives in this repository.

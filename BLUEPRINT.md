@@ -72,8 +72,11 @@ hostname patterns.
    decisions, memory of past gotchas, upstream defect report.
 8. **Release tooling** — version file, changelog, bump and validation
    scripts, path-sync verification script.
-9. **Agent tooling** — editor/agent rules, skills, and configuration. Not
-   part of the runtime; it shapes how changes are made.
+9. **Credential tooling** — one operator command that creates the cluster
+   identity, mints a short-lived token, and removes both again. It drives
+   `kubectl` over ssh instead of the API port.
+10. **Agent tooling** — editor/agent rules, skills, and configuration. Not
+    part of the runtime; it shapes how changes are made.
 
 ## 5. Data flow
 
@@ -227,6 +230,22 @@ requires re-running the full test cycle. Repository code must not patch a
 vendored role — report the defect upstream and keep a local workaround in
 the harness until it is fixed.
 
+### 8.6 Cluster credentials
+
+- Input: ssh target, service-account name, optional namespace, token
+  lifetime, and output file.
+- Guarantee: create leaves a service account bound to a cluster role; token
+  prints a kubeconfig whose certificate authority is read from the target
+  itself; delete removes the binding and the service account, and is a no-op
+  when neither exists.
+- Failure boundary: every name, the namespace, the lifetime, and the ssh
+  target are validated locally before any remote call, and an unreachable
+  target is reported as an ssh failure rather than a missing identity.
+- Revocation limit: issued tokens expire and cannot be withdrawn. Removing
+  the binding strips permissions from an unexpired token; recreating a
+  binding that names the same service account restores them, because
+  authorization matches subjects by name, not by uid.
+
 ## 9. Error handling and testing
 
 - Two rules govern every task, from ADR 0001: keep code plain, and fail
@@ -258,6 +277,8 @@ the harness until it is fixed.
 ## 11. Non-functional rules
 
 - Secrets: encrypted at rest, environment or prompt supplied, never logged.
+- Credentials: a minted kubeconfig is written mode 0600 and expires by
+  default; the repository holds no long-lived token.
 - Bounded state: no caches or growing collections; the only bookkeeping is
   ephemeral and disposable.
 - Isolation: dependencies live inside the checkout; nothing installs into the
