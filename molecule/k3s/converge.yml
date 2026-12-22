@@ -1,0 +1,19 @@
+---
+# Smoke test that the VMs from hosts-k3s.yml booted and answer SSH.
+# The k3s install itself stays in provision-k3s.yml; this scenario only
+# owns the virtual machine lifecycle.
+- name: Verify k3s VMs are reachable
+  hosts: k3s
+  gather_facts: false
+
+  tasks:
+    - name: Wait for SSH on freshly booted VMs
+      ansible.builtin.wait_for_connection:
+        timeout: 420
+
+    - name: Ping the VMs
+      ansible.builtin.ping:
+
+    - name: Report reachable VMs
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} is reachable"

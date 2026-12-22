@@ -57,6 +57,12 @@ This describes all the steps to get Kubernetes running and deploying all contain
   ```bash
   ansible-playbook -i hosts-k3s.yml provision-vms.yml -l localhost -e state=present
   ```
+  Or let molecule manage the VM lifecycle with the `k3s` scenario. `molecule converge` starts the VMs if needed and checks they answer SSH. `molecule destroy` undefines them and deletes their disks and cloud-init seeds.
+  ```bash
+  molecule create --scenario-name k3s
+  molecule converge --scenario-name k3s
+  molecule destroy --scenario-name k3s
+  ```
 - Install the Kubernetes environment. `hosts-k3s.yml` is the hosts file for our VMs.
   ```bash
   ansible-playbook -i hosts-k3s.yml provision-k3s.yml

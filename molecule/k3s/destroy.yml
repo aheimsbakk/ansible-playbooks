@@ -1,0 +1,55 @@
+---
+# Removes the k3s VMs and their disk volumes from the libvirt host.
+# Runs without the provision role so a destroy never re-downloads
+# cloud images for machines that only need deleting.
+- name: Destroy k3s development VMs
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    k3s_libvirt_uri: >-
+      {{ lookup('env', 'LIBVIRT_DEFAULT_URI') | default('qemu:///system', true) }}
+    k3s_hosts_file: >-
+      {{ [(lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | default(playbook_dir, true)) | regex_replace('/molecule.*$'), 'hosts-k3s.yml'] | path_join }}
+    k3s_vms: >-
+      {{ (lookup('file', k3s_hosts_file) | from_yaml).all.hosts.localhost.libvirt_provision_virtual_machines }}
+
+  tasks:
+    - name: Power off running VMs
+      community.libvirt.virt:
+        uri: "{{ k3s_libvirt_uri }}"
+        name: "{{ item.name }}"
+        command: destroy
+      loop: "{{ k3s_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      failed_when: false
+
+    - name: Undefine VMs
+      community.libvirt.virt:
+        uri: "{{ k3s_libvirt_uri }}"
+        name: "{{ item.name }}"
+        command: undefine
+        flags:
+          - nvram
+      loop: "{{ k3s_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      failed_when: false
+
+    - name: Remove VM disk and seed volumes from the storage pool
+      ansible.builtin.command:
+        argv:
+          - virsh
+          - --connect
+          - "{{ k3s_libvirt_uri }}"
+          - vol-delete
+          - --pool
+          - default
+          - "{{ item.0 }}{{ item.1 }}"
+      loop: >-
+        {{ k3s_vms | map(attribute='name') | product(['.qcow2', '-seed.iso']) | list }}
+      loop_control:
+        label: "{{ item.0 }}{{ item.1 }}"
+      changed_when: true
+      failed_when: false
