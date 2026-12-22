@@ -19,6 +19,16 @@ tree whenever a file is added, moved, or deleted, then run that script.
 | Auxiliary code | One Python filter plugin, three shell scripts |
 | Kubernetes manifests | Parked; see `BLUEPRINT.md` section 2 |
 
+### 1.1 Controller to hypervisor path
+
+| Fact | Value on this checkout |
+|---|---|
+| Operator shell | A container on a LAN machine, not the hypervisor |
+| Hypervisor transport | `LIBVIRT_DEFAULT_URI`, for example `qemu+ssh://<user>@host.containers.internal/session`; a local hypervisor would use `qemu:///system` |
+| Variable required | Yes. `molecule/k3s/create.yml`, `molecule/k3s/destroy.yml`, and `provision-vms.yml` assert it and stop when unset |
+| Source address the guests see | `192.168.122.1`, the libvirt bridge gateway, because guest egress is source-NATed. Guest firewall rules cannot match a LAN address of the controller |
+| URI-aware commands | `virsh`, `virt-install`, `community.libvirt` modules. Everything else (`ip`, `ss`, `systemctl`, paths) reports on the container |
+
 ## 2. Directory tree
 
 Tree rules, enforced by `scripts/verify-codebase-sync.sh`:

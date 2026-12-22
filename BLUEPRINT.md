@@ -261,6 +261,26 @@ the harness until it is fixed.
 
 ## 10. External dependencies
 
+### 10.1 Controller to hypervisor path
+
+The operator's shell may run in a container on a machine that is not the
+hypervisor. The two are joined by a single environment variable holding a
+connection URI, and there is no default for it: the automation entry points
+that create or destroy virtual machines abort when it is unset, rather than
+assuming a local hypervisor that may be the wrong one or none at all.
+
+Two consequences follow, and every tool and document must respect them:
+
+- Only commands that accept the connection URI observe the hypervisor.
+  Commands that report addresses, sockets, services, or files observe the
+  controller. Reading the two as one system produces false conclusions.
+- The development guests reach the LAN through source network address
+  translation, so anything they log or filter on shows the bridge gateway
+  address as the controller's source, never the controller's own address.
+  Access rules written against the controller's LAN address do not match.
+
+### 10.2 Dependency table
+
 | Dependency | Used by | Failure behaviour |
 |---|---|---|
 | Virtualisation daemon (remote or local) | VM lifecycle | Commands fail with a connection error; harness must not report success |
