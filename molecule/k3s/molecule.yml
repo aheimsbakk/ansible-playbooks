@@ -42,6 +42,9 @@ provisioner:
                     k3s_node_ip: 192.168.122.22
             vars:
               ansible_user: root
+              ansible_port: 22
+              # ssh expands ~ for -i, so this stays portable across homes.
+              ansible_ssh_private_key_file: ~/.ssh/id_ed25519
               env: dev
 
 verifier:
