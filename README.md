@@ -24,7 +24,7 @@ Vagrant is deprecated from this environment due to licensing change. We need mor
 
 ### Development environment
 
-Install libvirt and enable the default bridge, `virbr0`, to start at boot. We assume that the bridge is configured with the subnet `192.168.122.0/24` from now. You also need to be able to create virtual machine on `qemu:///system`. Add yourself to the `libvirt` group. Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
+Install libvirt and enable the default bridge, `virbr0`, to start at boot. We assume that the bridge is configured with the subnet `192.168.122.0/24` from now. You also need to be able to create virtual machine on `qemu:///system`, or on a hypervisor elsewhere: export `LIBVIRT_DEFAULT_URI` with that connection URI, since the VM playbooks and the molecule scenario stop when it is unset. See `CONTRIBUTING.md`. Add yourself to the `libvirt` group. Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
 
 ```bash
 sudo usermod -aG libvirt $USER  # May need to log out and in before continuing

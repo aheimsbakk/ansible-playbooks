@@ -13,6 +13,15 @@
   hosts: all
 
   pre_tasks:
+    - name: Fail when the libvirt connection URI is not set
+      ansible.builtin.assert:
+        that: lookup('env', 'LIBVIRT_DEFAULT_URI') | length > 0
+        fail_msg: >-
+          LIBVIRT_DEFAULT_URI is not set. Export it first: a local hypervisor
+          uses 'qemu:///system', a remote one uses
+          'qemu+ssh://<user>@<host>/session'. Without it the role would
+          silently target a local hypervisor that may not be the right one.
+
     - name: Set variables that need to be set on localhost
       ansible.builtin.set_fact:
         libvirt_provision_root_ssh_key: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_ed25519.pub') }}"
@@ -21,4 +30,5 @@
   roles:
     - role: aheimsbakk.libvirt_provision
       vars:
+        libvirt_provision_connection: "{{ lookup('env', 'LIBVIRT_DEFAULT_URI') }}"
         libvirt_provision_temp_path: '{{ lookup("env", "HOME") + "/tmp" }}'

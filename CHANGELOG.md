@@ -3,6 +3,27 @@
 All notable changes to this repository are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-22
+
+- **why:** A silent default to a local hypervisor let runs target the wrong machine, and nothing recorded where the controller actually sits relative to libvirt
+- **model:** qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** libvirt, topology, fail-fast, molecule, docs
+
+### Added
+
+- `AGENTS.md`: a wake-up context check that names the libvirt daemon before any VM work and states which commands follow the connection URI and which only see the controller
+- `BLUEPRINT.md` section 10.1 and `CODEBASE.md` section 1.1: the controller-to-hypervisor path, including guest source NAT that makes `192.168.122.1` the address the guests see
+- Memory entry for the containerised controller and its remote hypervisor
+
+### Fixed
+
+- `molecule/k3s/create.yml`, `molecule/k3s/destroy.yml`, and `provision-vms.yml` stop with a clear message when `LIBVIRT_DEFAULT_URI` is unset, instead of defaulting to `qemu:///system` and reporting success against the wrong hypervisor
+- `provision-vms.yml` passes `libvirt_provision_connection` explicitly rather than relying on the vendored role default
+
+### Changed
+
+- `CONTRIBUTING.md` and `README.md`: export the connection URI first, confirm the target with `virsh --connect`, and note that only libvirt-aware commands observe the hypervisor
+
 ## [0.2.0] - 2026-12-22
 
 - **why:** Give the operator a kubeconfig without opening the API port, and close the security gaps found while testing the new tool against the molecule cluster

@@ -10,12 +10,23 @@
   vars:
     k3s_project_dir: >-
       {{ (lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | default(playbook_dir, true)) | regex_replace('/molecule.*$') }}
-    k3s_libvirt_uri: >-
-      {{ lookup('env', 'LIBVIRT_DEFAULT_URI') | default('qemu:///system', true) }}
+    # No fallback URI on purpose. An unset variable must stop the run here:
+    # silently reaching a local hypervisor would build nothing, or the wrong
+    # thing, while the post-create assertions below would pass against it.
+    k3s_libvirt_uri: "{{ lookup('env', 'LIBVIRT_DEFAULT_URI') }}"
     k3s_hosts_file: >-
       {{ [k3s_project_dir, 'hosts-k3s.yml'] | path_join }}
 
   tasks:
+    - name: Fail when the libvirt connection URI is not set
+      ansible.builtin.assert:
+        that: k3s_libvirt_uri | length > 0
+        fail_msg: >-
+          LIBVIRT_DEFAULT_URI is not set. Export it first: a local hypervisor
+          uses 'qemu:///system', a remote one uses
+          'qemu+ssh://<user>@<host>/session'.
+        success_msg: "Connecting to {{ k3s_libvirt_uri }}"
+
     - name: Load VM definitions from hosts-k3s.yml
       ansible.builtin.set_fact:
         k3s_vm_host_vars: "{{ (lookup('file', k3s_hosts_file) | from_yaml).all.hosts.localhost }}"

@@ -35,8 +35,21 @@ top-level playbooks.
 
 ## Molecule
 
-The `k3s` scenario manages the development VMs on a libvirt host. It reads
-`LIBVIRT_DEFAULT_URI`, and defaults to `qemu:///system` when unset.
+The `k3s` scenario manages the development VMs on a libvirt host. That host is
+wherever `LIBVIRT_DEFAULT_URI` points, and the variable is required: `create`,
+`destroy`, and `provision-vms.yml` all fail when it is unset instead of
+guessing. A local hypervisor uses `qemu:///system`; a hypervisor on another
+machine uses an ssh transport.
+
+```bash
+export LIBVIRT_DEFAULT_URI=qemu+ssh://<user>@<host>/session   # or qemu:///system
+virsh --connect "$LIBVIRT_DEFAULT_URI" list --all             # which host, and what runs there
+```
+
+Only libvirt-aware commands follow that URI. `ip`, `ss`, `systemctl`, and file
+paths describe the machine you are sitting on, which for a containerised
+controller is not the hypervisor. See `CODEBASE.md` section 1 for the path this
+checkout uses.
 
 ```bash
 molecule create --scenario-name k3s      # boot the VMs

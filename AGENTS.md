@@ -5,6 +5,25 @@
     - `CODEBASE.md` - concrete file‑to‑component mapping
 - **Workflow:** architecture -> implementation -> testing -> synchronization -> zero problems -> wrap-up
 
+## Wake-up context check
+
+Before touching libvirt, molecule, or the development cluster, establish which
+machine each command observes. Run both lines:
+
+```bash
+echo "LIBVIRT_DEFAULT_URI=${LIBVIRT_DEFAULT_URI:-<unset>}"
+virsh --connect "${LIBVIRT_DEFAULT_URI:?LIBVIRT_DEFAULT_URI is required}" list --all
+```
+
+- Only libvirt-aware commands (`virsh`, `virt-install`, `community.libvirt`
+  modules) follow the connection URI. `ip`, `ss`, `systemctl`, and filesystem
+  paths describe the controller, never the hypervisor. Never read the two as
+  one system in a single command line.
+- `virsh` prints no URI, so an empty listing proves nothing until the connect
+  line above has named the daemon.
+- Do not assume a local hypervisor. When the observed topology differs from
+  `CODEBASE.md`, update that file and record the fact in `docs/memory/`.
+
 ## General Constraints
 - **CI/CD:** No `.github` workflows.
 - **Commits:** Conventional Commits (`<type>(<scope>): <summary>`). Use `docs(sync):` for documentation updates.
