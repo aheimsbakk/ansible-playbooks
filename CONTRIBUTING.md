@@ -140,17 +140,32 @@ The `k3s` scenario manages the development VMs on a libvirt host. That host is
 wherever `LIBVIRT_DEFAULT_URI` points, and the variable is required: `create`,
 `destroy`, and `provision-vms.yml` all fail when it is unset instead of
 guessing. A local hypervisor uses `qemu:///system`; a hypervisor on another
-machine uses an ssh transport.
+machine uses an ssh transport. `CODEBASE.md` section 1.1 records the path this
+checkout uses.
+
+### Pre-flight check
+
+Run both lines before touching libvirt, molecule, or the development cluster:
 
 ```bash
 export LIBVIRT_DEFAULT_URI=qemu+ssh://<user>@<host>/session   # or qemu:///system
-virsh --connect "$LIBVIRT_DEFAULT_URI" list --all             # which host, and what runs there
+echo "LIBVIRT_DEFAULT_URI=${LIBVIRT_DEFAULT_URI:-<unset>}"
+virsh --connect "${LIBVIRT_DEFAULT_URI:?LIBVIRT_DEFAULT_URI is required}" list --all
 ```
 
-Only libvirt-aware commands follow that URI. `ip`, `ss`, `systemctl`, and file
-paths describe the machine you are sitting on, which for a containerised
-controller is not the hypervisor. See `CODEBASE.md` section 1 for the path this
-checkout uses.
+`virsh` never prints the URI it connected to, so an empty listing proves
+nothing until the connect line has named the daemon. An unset variable stops
+the run here instead of assuming a local hypervisor that may be the wrong one,
+or none at all.
+
+Only libvirt-aware commands follow the connection URI: `virsh`,
+`virt-install`, and the `community.libvirt` modules. `ip`, `ss`, `systemctl`,
+and filesystem paths describe the machine you are sitting on, which for a
+containerised controller is not the hypervisor. Never read the two as one
+system in a single command line.
+
+When what you observe differs from `CODEBASE.md` section 1.1, update that
+section in the same change.
 
 ```bash
 uv run molecule create --scenario-name k3s        # boot the VMs

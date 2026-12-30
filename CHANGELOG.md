@@ -14,6 +14,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.opencode/skills/memory/SKILL.md`: memory keeps user preferences and short-lived session context only. Every other fact routes to its owning document: `README.md`, `CONTRIBUTING.md`, `CODEBASE.md`, `BLUEPRINT.md`, or an ADR in `docs/adr/`
 - Memory `category` no longer accepts `decision`. Transient entries must set `expires`; preference entries must not, so they stay valid
 - The load step reads `docs/adr/README.md` beside `docs/memory/INDEX.md`, and states that `AGENTS.md`, `opencode.json`, and everything under `.opencode/` are re-downloaded by `.opencode/update.sh`, so writes belong in project-owned files
+- The libvirt pre-flight check moved from `AGENTS.md` to `CONTRIBUTING.md` → Molecule → Pre-flight check, because `.opencode/update.sh` overwrites `AGENTS.md`. `CODEBASE.md` section 1.1 points at it, and the old instruction to record topology facts in `docs/memory/` is gone: update `CODEBASE.md` instead
 
 ### Added
 

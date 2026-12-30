@@ -28,6 +28,7 @@ tree whenever a file is added, moved, or deleted, then run that script.
 | Variable required | Yes. `molecule/k3s/create.yml`, `molecule/k3s/destroy.yml`, and `provision-vms.yml` assert it and stop when unset |
 | Source address the guests see | `192.168.122.1`, the libvirt bridge gateway, because guest egress is source-NATed. Guest firewall rules cannot match a LAN address of the controller |
 | URI-aware commands | `virsh`, `virt-install`, `community.libvirt` modules. Everything else (`ip`, `ss`, `systemctl`, paths) reports on the container |
+| Pre-flight check | `CONTRIBUTING.md` → Molecule → Pre-flight check. Name the daemon with `virsh --connect` before trusting any listing, and update this section when observed facts differ |
 
 ## 2. Directory tree
 
@@ -136,6 +137,7 @@ Tree rules, enforced by `scripts/verify-codebase-sync.sh`:
 │   └── verify-codebase-sync.sh          checks this tree against the working copy
 ├── docs/                                decisions and findings
 │   ├── adr/                             architecture decision records
+│   │   ├── README.md                    ADR index: number, title, status, file
 │   │   └── 0001-kiss-and-fail-fast-in-ansible.md   plain code, visible failures
 │   ├── memory/                          session memory
 │   │   ├── INDEX.md                     memory lookup table
