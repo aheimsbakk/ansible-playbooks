@@ -5,24 +5,108 @@ Development setup, tooling, and release workflow. Product usage lives in
 
 ## Environment
 
+### Controller packages
+
+Install the libvirt client tools and the system Python bindings that
+`community.libvirt` imports:
+
+```bash
+sudo apt install -y libvirt-clients virt-install xorriso \
+  python3-libvirt python3-lxml
+```
+
+The command is for Debian and Ubuntu; everything here is tested on Debian
+Trixie. `xorriso` builds the cloud-init seed ISO that
+`aheimsbakk.libvirt_provision` uploads to the storage pool. Without it the
+`Create VMs` task fails and `molecule create` reports a missing VM.
+`python3-libvirt` must come from the distribution, not from pip, which is why
+the virtual environment flag below is mandatory.
+
+Add yourself to the `libvirt` group when the hypervisor is the machine you are
+sitting on:
+
+```bash
+sudo usermod -aG libvirt $USER   # may require a new login
+```
+
+On the hypervisor, enable the default network so that the `virbr0` bridge
+exists at boot. Development guests attach to `virbr0` on the
+`192.168.122.0/24` subnet. Nothing in this repository manages host
+networking, and a session connection cannot create bridges: `virt-install`
+fails with "bridge virbr0 does not exist" when the host is misconfigured.
+
+### Python environment
+
 Python dependencies come from `requirements.txt` and install into a local
 `.venv` managed by [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv venv --system-site-packages .venv
+uv venv --system-site-packages --python /usr/bin/python3.13 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
-ansible-galaxy collection install -r requirements.yml
+ansible-galaxy install -fr requirements.yml
 ```
 
 `--system-site-packages` is required: the `community.libvirt` modules import
 the `libvirt` Python bindings, which only exist in the system interpreter.
 
-Run commands through the virtual environment, for example
-`uv run molecule --version` or `.venv/bin/ansible-lint ./*yml`.
+Build the `.venv` on the machine that runs the commands. A virtual environment
+made elsewhere — for example on a host that runs this repository inside a
+container — keeps absolute paths to an interpreter that is not there, and
+commands fail with `Failed to spawn: molecule`. Delete `.venv` and build it
+again in place.
 
-Collections install to `./collections` and roles to `./roles`, both set by
-`ansible.cfg` and ignored by git. Never install to `~/.ansible/roles`: a
-stale copy there shadows the repository version.
+`ansible-galaxy install -fr requirements.yml` installs both sections of that
+file: the pinned roles and the collections. `ansible-galaxy collection install`
+alone skips the roles, and the molecule scenario then cannot resolve
+`aheimsbakk.libvirt_provision`.
+
+Roles land in `./roles` and collections in `./collections`, both set by
+`ansible.cfg` and ignored by git. Never install repository roles into
+`~/.ansible/roles`. It is Ansible's fallback role path, so an outdated copy
+there can run instead of the pinned version, even right after a forced
+reinstall into `./roles`.
+
+### Running commands
+
+Run everything through `uv run`, or activate the environment first with
+`source .venv/bin/activate`:
+
+```bash
+uv run molecule --version
+uv run ansible-lint ./*yml
+```
+
+Calling `.venv/bin/molecule` directly fails: `molecule --version` runs
+`ansible-config` through `PATH` and raises `FileNotFoundError` when the
+virtual environment is not on it.
+
+### SSH host keys
+
+Host key checking is already off in every automated path. `ansible.cfg` sets
+`-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null` in `ssh_args`,
+molecule exports `ANSIBLE_HOST_KEY_CHECKING=False` to the provisioner, and
+molecule 26 passes the same two options to `molecule login`. Do not add these
+settings again when a host-key warning appears.
+
+Interactive `ssh` to a development VM is a different case. The VMs reuse
+`192.168.122.11`, `192.168.122.21`, and `192.168.122.22`, so recreating them
+leaves a stale host key and `ssh` refuses to connect. Clear the entry:
+
+```bash
+ssh-keygen -R 192.168.122.11
+```
+
+`known_hosts` stores hashed host names, so searching it for an address finds
+nothing. To avoid the problem, add this to `~/.ssh/config`:
+
+```text
+Host 192.168.122.*
+    ControlMaster auto
+    ControlPath /tmp/ssh-%C
+    ControlPersist 1h
+    UserKnownHostsFile /dev/null
+    StrictHostKeyChecking no
+```
 
 ## Lint
 
@@ -32,6 +116,23 @@ stale copy there shadows the repository version.
 
 Runs `yamllint` over every `*.yml` file and `ansible-lint` over the
 top-level playbooks.
+
+`./lint.sh` exits 2 on a clean checkout. `yamllint` is clean; `ansible-lint`
+reports pre-existing findings in playbooks that predate the molecule work,
+mostly missing fully-qualified module names and task names that do not start
+with a capital. The findings concentrate in `pi-ubuntu-bootstrap.yml`,
+`pi-pihole.yml`, and `desktop-chrome.yml`, with smaller groups in `toolbox.yml`,
+`provision-k3s.yml`, `forgejo-runner.yml`, `desktop-debian.yml`,
+`deployments.yml`, and `restic.yml`. A red run is therefore not automatically a
+regression; compare against your own files, not the total.
+
+```bash
+uv run ansible-lint provision-k3s.yml   # only the files you changed
+```
+
+Do not reformat legacy playbooks as a side effect of another task. Fix rules
+inside files you already have to change, and note the remaining debt in the
+commit body.
 
 ## Molecule
 
@@ -52,14 +153,48 @@ controller is not the hypervisor. See `CODEBASE.md` section 1 for the path this
 checkout uses.
 
 ```bash
-molecule create --scenario-name k3s      # boot the VMs
-molecule converge --scenario-name k3s    # install the k3s cluster
-molecule login --scenario-name k3s -h k3s-cp1
-molecule destroy --scenario-name k3s     # remove VMs, disks, cloud-init seeds
+uv run molecule create --scenario-name k3s        # boot the VMs
+uv run molecule converge --scenario-name k3s      # install the k3s cluster
+uv run molecule login --scenario-name k3s -h k3s-cp1
+uv run molecule destroy --scenario-name k3s       # remove VMs, disks, seeds
 ```
 
 VM specs (memory, disk, image, addresses) come from the `localhost` host vars
 in `hosts-k3s.yml`. Change them there, not in `molecule/k3s/molecule.yml`.
+
+### Check idempotence
+
+A single clean converge is not the full test. Run converge twice: the second
+pass must report `changed=0` for every host. That repeat run is the functional
+test named in `BLUEPRINT.md` section 9, and a task that still reports a change
+on the second pass is a defect.
+
+```bash
+uv run molecule converge --scenario-name k3s   # installs
+uv run molecule converge --scenario-name k3s   # must report changed=0
+```
+
+### When create reports a missing VM
+
+`molecule create` can fail with `VM k3s-cp1 was not created`. That sentence
+comes from the assertion at the end of `molecule/k3s/create.yml`, not from
+`virt-install`. The provision role runs `community.libvirt.virt_install` under
+`failed_when: false`, so the real error stays hidden until you ask for module
+output:
+
+```bash
+uv run ansible-playbook molecule/k3s/create.yml -v > create.log 2>&1
+grep -n -A6 "Create VMs" create.log
+```
+
+`create.yml` runs standalone: `playbook_dir` resolves the repository root and
+`ansible.cfg` supplies `roles_path`. Write the whole run to a file. A failed
+create leaves disk and seed volumes on the hypervisor, and the next run skips
+the image import because the volumes already exist, so an unsaved first error
+is impossible to recover.
+
+Teardown in `molecule/k3s/destroy.yml` tolerates failures on purpose. Read
+`docs/upstream-findings-libvirt-provision.md` before tightening it.
 
 ## Scripts
 

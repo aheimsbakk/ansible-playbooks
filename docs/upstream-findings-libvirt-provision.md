@@ -63,3 +63,20 @@ tolerated, so this is harmless today.
 | 1 | `molecule/k3s/destroy.yml` — powers off domains before undefine |
 | 2 | `molecule/k3s/destroy.yml` — deletes disk and seed volumes |
 | 3 | `molecule/k3s/create.yml` — asserts domains exist after the role |
+
+The `failed_when: false` on all three teardown tasks in
+`molecule/k3s/destroy.yml` — power off, undefine, and volume delete — is
+deliberate and approved. It is the local tolerance for findings 1 and 2:
+libvirt refuses to undefine a running domain, and a volume that was never
+created must not abort a teardown. Do not report these three lines as an
+ADR 0001 violation, and do not tighten them.
+
+Remove or tighten the workarounds only after the findings are fixed upstream
+and the pinned version in `requirements.yml` is bumped. Then re-run the full
+molecule cycle, including a second converge that reports no changes, and
+update the table above.
+
+For finding 3, read the suppressed error with
+`uv run ansible-playbook molecule/k3s/create.yml -v`. `molecule create` does
+not show module results, so capture the run to a file: a failed create leaves
+the disk and seed volumes behind, and the next attempt skips the image import.

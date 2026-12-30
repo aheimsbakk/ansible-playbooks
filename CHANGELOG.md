@@ -3,6 +3,33 @@
 All notable changes to this repository are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.2] - 2026-12-30
+
+- **why:** Memory held setup knowledge that a new contributor would never read, and two of the documented setup steps were wrong
+- **model:** qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** docs, memory, contributing, molecule, lint
+
+### Added
+
+- `CONTRIBUTING.md`: controller packages including `xorriso`, the rule that the virtual environment must be built on the machine that runs it, the `uv run` command style, SSH host-key defaults with `ssh-keygen -R` recovery, the `lint.sh` baseline policy, a converge-twice idempotence check, and recovery steps for a missing VM after `molecule create`
+- `requirements.yml`: why `aheimsbakk.libvirt_provision` stays at 2.1.1 or newer, and why that makes `xorriso` a controller requirement
+- `docs/upstream-findings-libvirt-provision.md`: the three `failed_when: false` teardown tasks in `molecule/k3s/destroy.yml` are approved, with the conditions for removing them
+- `docs/memory/archive/.gitkeep`: keeps the archive directory present so `scripts/verify-codebase-sync.sh` can verify it after a prune
+
+### Fixed
+
+- `README.md`: the VM step linked to `provision-k3s-vms.yml`, which does not exist; it now names `provision-vms.yml` and the three files that hold the SSH key paths
+- `CONTRIBUTING.md`: setup ran `ansible-galaxy collection install`, which skips the `roles:` block and left a fresh checkout without `aheimsbakk.libvirt_provision`; it now installs roles and collections
+- `molecule/k3s/create.yml`: a comment cited `docs/memory` for the role-shadowing reason; the reason is now stated inline and cites `CONTRIBUTING.md`
+
+### Changed
+
+- `README.md`: "Start developing" states what a user needs and points to `CONTRIBUTING.md` instead of repeating the setup commands
+
+### Removed
+
+- 13 entries in `docs/memory/archive/` and their rows in `docs/memory/INDEX.md`. Each one was already covered by `README.md`, `CONTRIBUTING.md`, `CODEBASE.md`, `BLUEPRINT.md`, `AGENTS.md`, ADR 0001, or the upstream findings document
+
 ## [0.2.1] - 2026-12-22
 
 - **why:** A silent default to a local hypervisor let runs target the wrong machine, and nothing recorded where the controller actually sits relative to libvirt

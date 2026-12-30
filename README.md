@@ -22,29 +22,12 @@ These playbooks, except of the `desktop-*.yml` playbook, can be tested on libvir
 
 Vagrant is deprecated from this environment due to licensing change. We need more steps, but the community have decided rightfully to abandon them.
 
-### Development environment
+Set up the controller before running anything: install the libvirt client tools, `xorriso`, and the system Python bindings, create the `uv` virtual environment, and install the pinned roles and collections. `CONTRIBUTING.md` holds the commands, the package list, and why the environment needs `--system-site-packages`.
 
-Install libvirt and enable the default bridge, `virbr0`, to start at boot. We assume that the bridge is configured with the subnet `192.168.122.0/24` from now. You also need to be able to create virtual machine on `qemu:///system`, or on a hypervisor elsewhere: export `LIBVIRT_DEFAULT_URI` with that connection URI, since the VM playbooks and the molecule scenario stop when it is unset. See `CONTRIBUTING.md`. Add yourself to the `libvirt` group. Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
+The hypervisor is wherever `LIBVIRT_DEFAULT_URI` points, and a local hypervisor uses `qemu:///system`. Export it before running anything that creates or destroys virtual machines: the VM playbooks and the molecule scenario stop when it is unset rather than guessing. Development guests attach to the default bridge `virbr0` on the `192.168.122.0/24` subnet, which you must enable at boot on the hypervisor.
 
-```bash
-sudo usermod -aG libvirt $USER  # May need to log out and in before continuing
-sudo apt install -y python3-libvirt python3-lxml  # To cumbersome to install into the environment
-uv venv --system-site-packages .venv  # Venv must see system python3-libvirt; community.libvirt modules import it
-uv pip install --python .venv/bin/python -r requirements.txt
-source .venv/bin/activate
-ansible-galaxy install -fr requirements.yml
+Everything is tested on Debian Trixie. If you have problems on other distros, why not use Debian 🙃.
 
-grep -q 192\.168\.122 $HOME/.ssh/config || cat <<EOF > $HOME/.ssh/config
-
-# Don't care about key checking on development hosts, and add persistent sessions.
-Host 192.168.122.*
-    ControlMaster auto
-    ControlPath /tmp/ssh-%C
-    ControlPersist 1h
-    UserKnownHostsFile /dev/null
-    StrictHostKeyChecking no
-EOF
-```
 ### Testing
 
 This describes all the steps to get Kubernetes running and deploying all containers.
@@ -53,7 +36,7 @@ This describes all the steps to get Kubernetes running and deploying all contain
   ```bash
   source .venv/bin/activate
   ```
-- Start the virtual machines. Update `hosts-k3s.yml` with your own DNS configuration. `state=present` is not needed since it is the default. Set `state=absent` to destroy VMs. Playbook for provisioning virtual machines expects you have `$HOME/.ssh/id_ed25519.pub`. Do you have a different public SSHkey, change it in [provision-k3s-vms.yml](provision-k3s-vms.yml).
+- Start the virtual machines. Update `hosts-k3s.yml` with your own DNS configuration. `state=present` is not needed since it is the default. Set `state=absent` to destroy VMs. The provisioning code expects a public key at `$HOME/.ssh/id_ed25519.pub`, and molecule logs in with the matching private key at `$HOME/.ssh/id_ed25519`. Different key files: change the paths in [provision-vms.yml](provision-vms.yml), `molecule/k3s/create.yml`, and `molecule/k3s/molecule.yml`.
   ```bash
   ansible-playbook -i hosts-k3s.yml provision-vms.yml -l localhost -e state=present
   ```
@@ -93,6 +76,9 @@ no direct access to the API port.
 * `delete` removes the ClusterRoleBinding and the ServiceAccount. Tokens
   already minted keep authenticating until they expire, but with no permissions.
 * Add `-n` to any command to see what would happen without changing anything.
+* Options come before the command. `-N` selects the namespace holding the
+  ServiceAccount, `kube-system` by default. Run `./kubemint.sh -h` for the full
+  list, examples, and exit codes.
 * `ufw` on the control plane opens port 6443 to cluster addresses only, so run
   `kubectl` with a minted kubeconfig from a cluster node, not from the
   controller.

@@ -38,8 +38,9 @@
     # is misconfigured.
 
     # The molecule/k3s/roles symlink points at the repo ./roles so name
-    # resolution finds the pinned copy regardless of working directory; stale
-    # copies in ~/.ansible/roles must not exist (see docs/memory).
+    # resolution finds the pinned copy regardless of working directory.
+    # ~/.ansible/roles is Ansible's fallback role path: a stale copy there
+    # runs instead of the pinned version (see CONTRIBUTING.md).
     - name: Create the VMs with the libvirt provision role
       ansible.builtin.include_role:
         name: aheimsbakk.libvirt_provision

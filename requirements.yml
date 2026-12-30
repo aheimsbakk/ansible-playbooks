@@ -2,6 +2,10 @@
 roles:
   - name: aheimsbakk.restic_backup
     version: "1.2.1"
+  # Keep this at 2.1.1 or newer. Version 2.0.2 uploads the cloud-init seed
+  # to /var/lib/libvirt/boot, which fails over a qemu+ssh URI. 2.1.x builds a
+  # seed ISO with xorriso and uploads it to the storage pool instead, so the
+  # controller needs xorriso installed.
   - name: aheimsbakk.libvirt_provision
     src: https://github.com/aheimsbakk/ansible-role-libvirt-provision.git
     scm: git
