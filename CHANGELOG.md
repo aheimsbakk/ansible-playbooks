@@ -3,6 +3,23 @@
 All notable changes to this repository are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.3] - 2026-12-30
+
+- **why:** Memory had filled up with durable documentation that no contributor would read, so the protocol now sends each fact to the document that owns it
+- **model:** qwen3.8-flash-next-unsloth-ud-q3_k_xl
+- **tags:** memory, adr, docs, agent-rules
+
+### Changed
+
+- `.opencode/skills/memory/SKILL.md`: memory keeps user preferences and short-lived session context only. Every other fact routes to its owning document: `README.md`, `CONTRIBUTING.md`, `CODEBASE.md`, `BLUEPRINT.md`, or an ADR in `docs/adr/`
+- Memory `category` no longer accepts `decision`. Transient entries must set `expires`; preference entries must not, so they stay valid
+- The load step reads `docs/adr/README.md` beside `docs/memory/INDEX.md`, and states that `AGENTS.md`, `opencode.json`, and everything under `.opencode/` are re-downloaded by `.opencode/update.sh`, so writes belong in project-owned files
+
+### Added
+
+- `docs/adr/README.md`: the ADR index the memory skill reads on load, registering ADR 0001 as accepted
+- An ADR procedure in the memory skill: numbering from `docs/adr/README.md`, a fixed template (Context, Decision, Alternatives, Consequences), status values, and `Supersedes:` handling for replaced decisions
+
 ## [0.2.2] - 2026-12-30
 
 - **why:** Memory held setup knowledge that a new contributor would never read, and two of the documented setup steps were wrong
