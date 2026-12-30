@@ -139,7 +139,7 @@ Tree rules, enforced by `scripts/verify-codebase-sync.sh`:
 │   │   └── 0001-kiss-and-fail-fast-in-ansible.md   plain code, visible failures
 │   ├── memory/                          session memory
 │   │   ├── INDEX.md                     memory lookup table
-│   │   └── archive/                     dated memory entries
+│   │   └── archive/                     dated memory entries; .gitkeep keeps the empty dir tracked
 │   └── upstream-findings-libvirt-provision.md      role defects to fix upstream
 ├── artifacts/                           static assets shipped to services
 │   ├── README.md                        what these artifacts are and where they came from
